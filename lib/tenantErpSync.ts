@@ -2,9 +2,9 @@ export function getEzZelBaseUrl(): string {
   try {
     // @ts-ignore
     const envUrl = typeof import.meta !== 'undefined' && import.meta.env?.VITE_EZZEL_API_URL;
-    if (envUrl) return String(envUrl).replace(/\/$/, '');
+    if (envUrl && !/ez-zel\.onrender\.com/i.test(String(envUrl))) return String(envUrl).replace(/\/$/, '');
   } catch {}
-  return 'https://ez-zel.onrender.com';
+  return 'https://t2os.app';
 }
 
 export function getTenantSessionToken(brandSlug: string): string | null {

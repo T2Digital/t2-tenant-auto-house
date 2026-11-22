@@ -515,8 +515,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ ok: false, error: 'تعذر حفظ الطلب في قاعدة البيانات' });
     }
 
-    // Best-effort Jarvis webhook + direct T2 Agent fallback (non-fatal if Render is offline/suspended)
-    const ezZelBase = String(process.env.VITE_EZZEL_API_URL || cfg.ezZelApiBase || 'https://ez-zel.onrender.com').replace(/\/$/, '');
+    // Best-effort Jarvis webhook + direct T2 Agent fallback (triggers Shadow Live Pulse + Admin/Customer WhatsApp)
+    const rawCfgBase = String(process.env.VITE_EZZEL_API_URL || cfg.ezZelApiBase || 'https://t2os.app').replace(/\/$/, '');
+    const ezZelBase = /ez-zel\.onrender\.com/i.test(rawCfgBase) ? 'https://t2os.app' : rawCfgBase;
     const agentBase = String(process.env.T2_AGENT_API_URL || cfg.t2AgentApiBase || '').replace(/\/$/, '');
     const eventPayload = {
       source: 'battah',
@@ -527,6 +528,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       customerPhone: newOrder.customerPhone,
       amountEgp: finalTotal,
       summary: `طلب شراء جديد من ${newOrder.customerName} بقيمة ${finalTotal} ج.م`,
+      raw: {
+        orderId,
+        items: newOrder.items,
+        shippingAddress: newOrder.customerAddress,
+        paymentMethod: newOrder.paymentMethod,
+      },
     };
     let webhookDispatched = false;
     try {
@@ -534,7 +541,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventPayload),
-        signal: AbortSignal.timeout(1500),
+        signal: AbortSignal.timeout(4500),
       });
       if (hookRes.ok) webhookDispatched = true;
     } catch {}
