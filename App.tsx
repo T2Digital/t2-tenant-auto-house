@@ -388,9 +388,8 @@ const App: React.FC = () => {
             };
             checkRestrictions();
         } else {
-            // User logged out, ensure admin listeners are cleared and return to store view.
+            // Do NOT force setViewMode('store') when currentUser is null, otherwise LoginModal bounces back to storefront on settings/auth updates.
             clearAdminListeners();
-            setViewMode('store');
             setAccessDenied(null);
         }
     }, [currentUser, initAdminListeners, clearAdminListeners, appData?.settings]);
